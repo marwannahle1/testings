@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Football Prediction Game</title>
+<style>
+  :root { --bg:#0b0f1a; --surface:#151b2b; --border:#26304a; --text:#e6e9f2; --muted:#9aa3b8; --red:#da291c; --gold:#fbe122; --green:#2ecc71; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family: Georgia, "Times New Roman", serif; display:flex; flex-direction:column; align-items:center; padding:32px 16px; }
+  h1 { margin:0 0 6px; font-size:2rem; }
+  h1 span { color:var(--gold); }
+  .sub { color:var(--muted); margin:0 0 24px; text-align:center; }
+  .streak { font-size:1.3rem; margin-bottom:24px; }
+  .streak b { color:var(--gold); font-size:1.6rem; }
+  .matchup { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; width:100%; max-width:640px; }
+  .team-btn { flex:1; min-width:220px; background:var(--surface); border:2px solid var(--border); border-left:5px solid var(--red); border-radius:10px; color:var(--text); padding:24px 16px; cursor:pointer; font-family:inherit; font-size:1.2rem; transition:transform .1s, border-color .2s; }
+  .team-btn:hover:not(:disabled) { transform:translateY(-3px); border-color:var(--gold); }
+  .team-btn:disabled { cursor:default; opacity:.8; }
+  .team-btn small { display:block; color:var(--muted); font-size:.85rem; margin-top:6px; }
+  .vs { align-self:center; color:var(--muted); font-style:italic; }
+  .result { margin-top:28px; min-height:90px; text-align:center; font-size:1.2rem; max-width:640px; }
+  .correct { color:var(--green); }
+  .wrong { color:var(--red); }
+  .actions { margin-top:16px; display:flex; gap:12px; justify-content:center; }
+  button.action { background:var(--red); color:#fff; border:none; border-radius:8px; padding:10px 22px; font-family:inherit; font-size:1rem; cursor:pointer; }
+  button.action.alt { background:transparent; border:1px solid var(--border); color:var(--text); }
+  button.action:hover { opacity:.9; }
+  .hidden { display:none; }
+  footer { margin-top:auto; padding-top:32px; color:var(--muted); font-size:.8rem; text-align:center; max-width:640px; }
+</style>
+</head>
+<body>
+  <h1>Football <span>Prediction</span></h1>
+  <p class="sub">Pick the team you think will win. Build your streak!</p>
+
+  <div class="streak">Streak: <b id="streak">0</b></div>
+
+  <div class="matchup">
+    <button class="team-btn" id="teamA" onclick="pick(0)">Team A</button>
+    <div class="vs">vs</div>
+    <button class="team-btn" id="teamB" onclick="pick(1)">Team B</button>
+  </div>
+
+  <div class="result" id="result">Choose a team to start.</div>
+
+  <div class="actions hidden" id="restartBox">
+    <button class="action" onclick="restart()">Yes, restart</button>
+    <button class="action alt" onclick="noRestart()">No thanks</button>
+  </div>
+
+  <div class="actions hidden" id="nextBox">
+    <button class="action" onclick="nextRound()">Next match</button>
+  </div>
+
+  <footer>
+    Strength is each team's current squad market value (Transfermarkt, June 2026): Man City €1.32bn, Arsenal €1.25bn, Real Madrid €1.22bn, Barcelona €1.17bn, Chelsea €1.11bn, Man United €752m.
+    The stronger squad wins more often, but any team can win.
+  </footer>
+
+<script>
+  const TEAMS = [
+    { name: "Manchester City", value: 1.32 },
+    { name: "Arsenal", value: 1.25 },
+    { name: "Real Madrid", value: 1.22 },
+    { name: "Barcelona", value: 1.17 },
+    { name: "Chelsea", value: 1.11 },
+    { name: "Manchester United", value: 0.752 }
+  ];
+
+  let streak = 0;
+  let current = [];
+  let locked = false;
+
+  function randomPair() {
+    const i = Math.floor(Math.random() * TEAMS.length);
+    let j = Math.floor(Math.random() * (TEAMS.length - 1));
+    if (j >= i) j++;
+    return [TEAMS[i], TEAMS[j]];
+  }
+
+  // Win chance for team a vs team b: 50% baseline, shifted by strength gap, capped at 30%-70%
+  function winChance(a, b) {
+    const p = 0.5 + 0.4 * (a.value - b.value) / (a.value + b.value);
+    return Math.min(0.7, Math.max(0.3, p));
+  }
+
+  function showRound() {
+    current = randomPair();
+    locked = false;
+    document.getElementById("teamA").textContent = current[0].name;
+    document.getElementById("teamB").textContent = current[1].name;
+    document.getElementById("teamA").disabled = false;
+    document.getElementById("teamB").disabled = false;
+    document.getElementById("result").textContent = "Who will win?";
+    document.getElementById("restartBox").classList.add("hidden");
+    document.getElementById("nextBox").classList.add("hidden");
+  }
+
+  function pick(index) {
+    if (locked) return;
+    locked = true;
+    const [a, b] = current;
+    const chosen = current[index];
+    const other = current[1 - index];
+
+    const pA = winChance(chosen, other);
+    const chosenWins = Math.random() < pA;
+    const winner = chosenWins ? chosen : other;
+
+    document.getElementById("teamA").disabled = true;
+    document.getElementById("teamB").disabled = true;
+
+    const result = document.getElementById("result");
+    if (chosenWins) {
+      streak++;
+      document.getElementById("streak").textContent = streak;
+      result.innerHTML = `<span class="correct">Correct!</span> ${winner.name} won.`;
+      document.getElementById("nextBox").classList.remove("hidden");
+    } else {
+      result.innerHTML = `<span class="wrong">Wrong!</span> ${winner.name} won. Your streak was ${streak}.<br>Do you want to restart?`;
+      document.getElementById("restartBox").classList.remove("hidden");
+    }
+  }
+
+  function nextRound() { showRound(); }
+
+  function restart() {
+    streak = 0;
+    document.getElementById("streak").textContent = streak;
+    showRound();
+  }
+
+  function noRestart() {
+    document.getElementById("result").innerHTML = `Game over. Your final streak was <b>${streak}</b>. Refresh the page to play again.`;
+    document.getElementById("restartBox").classList.add("hidden");
+    document.getElementById("nextBox").classList.add("hidden");
+  }
+
+  showRound();
+</script>
+</body>
+</html>
