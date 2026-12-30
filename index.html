@@ -13,18 +13,23 @@
   .sub { color:var(--muted); margin:0 0 24px; text-align:center; }
   .streak { font-size:1.3rem; margin-bottom:24px; }
   .streak b { color:var(--gold); font-size:1.6rem; }
-  .matchup { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; width:100%; max-width:720px; }
-  .team-card { flex:1; min-width:260px; background:var(--surface); border:2px solid var(--border); border-left:5px solid var(--red); border-radius:10px; padding:16px; }
+  .matchup { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; width:100%; max-width:760px; }
+  .team-card { flex:1; min-width:300px; background:var(--surface); border:2px solid var(--border); border-left:5px solid var(--red); border-radius:10px; padding:16px; }
   .team-btn { width:100%; background:transparent; border:none; color:var(--text); cursor:pointer; font-family:inherit; font-size:1.2rem; text-align:left; padding:0; }
   .team-btn:hover:not(:disabled) { color:var(--gold); }
   .team-btn:disabled { cursor:default; }
+  .meta { color:var(--muted); font-size:.9rem; margin-top:4px; }
+  .meta b { color:var(--gold); font-weight:normal; }
   .avg { color:var(--gold); font-size:.95rem; margin-top:4px; }
+  .xi { margin:10px 0 0; padding:0; list-style:none; font-size:.9rem; }
+  .xi li { display:flex; justify-content:space-between; padding:3px 0; border-bottom:1px solid var(--border); }
+  .xi .pos { color:var(--muted); width:44px; }
+  .xi .name { flex:1; }
   .team-card details { margin-top:10px; font-size:.85rem; color:var(--muted); }
   .team-card summary { cursor:pointer; }
-  .team-card ul { list-style:none; padding:0; margin:8px 0 0; columns:2; }
-  .team-card li { padding:2px 0; }
+  .team-card ul.bench { list-style:none; padding:0; margin:8px 0 0; columns:2; }
   .vs { align-self:center; color:var(--muted); font-style:italic; }
-  .result { margin-top:28px; min-height:90px; text-align:center; font-size:1.2rem; max-width:720px; }
+  .result { margin-top:28px; min-height:90px; text-align:center; font-size:1.2rem; max-width:760px; }
   .correct { color:var(--green); }
   .wrong { color:var(--red); }
   .actions { margin-top:16px; display:flex; gap:12px; justify-content:center; }
@@ -32,7 +37,7 @@
   button.action.alt { background:transparent; border:1px solid var(--border); color:var(--text); }
   button.action:hover { opacity:.9; }
   .hidden { display:none; }
-  footer { margin-top:auto; padding-top:32px; color:var(--muted); font-size:.8rem; text-align:center; max-width:720px; }
+  footer { margin-top:auto; padding-top:32px; color:var(--muted); font-size:.8rem; text-align:center; max-width:760px; }
 </style>
 </head>
 <body>
@@ -42,9 +47,9 @@
   <div class="streak">Streak: <b id="streak">0</b></div>
 
   <div class="matchup">
-    <div class="team-card"><button class="team-btn" id="teamAName" onclick="pick(0)">Team A</button><div class="avg" id="teamAAvg"></div><div id="teamAList"></div></div>
+    <div class="team-card" id="cardA"></div>
     <div class="vs">vs</div>
-    <div class="team-card"><button class="team-btn" id="teamBName" onclick="pick(1)">Team B</button><div class="avg" id="teamBAvg"></div><div id="teamBList"></div></div>
+    <div class="team-card" id="cardB"></div>
   </div>
 
   <div class="result" id="result">Choose a team to start.</div>
@@ -59,35 +64,44 @@
   </div>
 
   <footer>
-    Ratings are my own estimates of each player's 2024-25 season performance on a 1-10 scale, not official figures.
+    Ratings, lineups and tactics are my own estimates for the 2024-25 season, not official figures.
     Each team's average is the mean of its 13 players. The higher average wins more often, but any team can win.
   </footer>
 
 <script>
+  // Each team: formation, tactic, starting XI (position, name, rating), bench (name, rating)
   const TEAMS = [
-    { name: "Barcelona", players: [
-      ["Szczęsny",6.8],["Koundé",7.4],["Cubarsí",7.1],["Araújo",7.2],["Balde",6.8],["Cancelo",6.9],["Pedri",7.8],["Gavi",6.8],["De Jong",7.0],["Yamal",8.2],["Raphinha",8.1],["Lewandowski",7.6],["Olmo",7.0]
-    ]},
-    { name: "Real Madrid", players: [
-      ["Courtois",7.0],["Lunin",6.8],["Carvajal",7.0],["Militão",6.9],["Rüdiger",7.0],["Alaba",6.8],["Valverde",7.5],["Tchouaméni",7.0],["Camavinga",6.8],["Bellingham",7.3],["Vinícius",7.4],["Rodrygo",6.4],["Mbappé",7.8]
-    ]},
-    { name: "Manchester City", players: [
-      ["Ederson",6.8],["Dias",7.0],["Gvardiol",7.2],["Stones",6.4],["Nunes",7.0],["Akanji",6.8],["Rodri",7.6],["Kovačić",7.0],["Bernardo Silva",7.1],["Foden",6.6],["Doku",7.4],["Haaland",7.9],["Grealish",6.2]
-    ]},
-    { name: "Arsenal", players: [
-      ["Raya",7.2],["Ramsdale",6.5],["White",6.9],["Saka",7.6],["Saliba",7.3],["Gabriel",7.4],["Timber",7.0],["Ødegaard",7.4],["Rice",7.3],["Havertz",6.8],["Martinelli",7.0],["Trossard",6.7],["Jesus",6.6]
-    ]},
-    { name: "Chelsea", players: [
-      ["Sánchez",6.8],["James",6.8],["Colwill",6.9],["Disasi",6.4],["Chalobah",6.6],["Cucurella",6.9],["Caicedo",7.0],["Fernández",7.1],["Palmer",7.4],["Gusto",6.3],["Neto",6.3],["Jackson",6.6],["Madueke",6.5]
-    ]},
-    { name: "Manchester United", players: [
-      ["Onana",6.6],["Dalot",6.7],["Martínez",6.5],["Shaw",6.4],["Lindelöf",6.0],["Mainoo",6.9],["Casemiro",6.2],["Fernandes",7.0],["Mount",6.0],["Garnacho",6.6],["Højlund",6.1],["Rashford",6.2],["Zirkzee",6.4]
-    ]}
+    { name: "Barcelona", formation: "4-3-3", tactic: "High press, high line",
+      xi: [["GK","Szczęsny",6.8],["RB","Koundé",7.4],["CB","Cubarsí",7.1],["CB","Araújo",7.2],["LB","Balde",6.8],
+           ["CM","Pedri",7.8],["CM","De Jong",7.0],["CM","Gavi",6.8],["RW","Raphinha",8.1],["ST","Lewandowski",7.6],["LW","Yamal",8.2]],
+      bench: [["Cancelo",6.9],["Olmo",7.0]] },
+    { name: "Real Madrid", formation: "4-3-3", tactic: "Balanced",
+      xi: [["GK","Courtois",7.0],["RB","Carvajal",7.0],["CB","Rüdiger",7.0],["CB","Militão",6.9],["LB","Alaba",6.8],
+           ["CM","Valverde",7.5],["CM","Tchouaméni",7.0],["CM","Bellingham",7.3],["RW","Vinícius",7.4],["ST","Mbappé",7.8],["LW","Rodrygo",6.4]],
+      bench: [["Lunin",6.8],["Camavinga",6.8]] },
+    { name: "Manchester City", formation: "4-3-3", tactic: "High press, high line",
+      xi: [["GK","Ederson",6.8],["RB","Nunes",7.0],["CB","Stones",6.4],["CB","Dias",7.0],["LB","Gvardiol",7.2],
+           ["CM","Rodri",7.6],["CM","Kovačić",7.0],["CM","Bernardo Silva",7.1],["RW","Doku",7.4],["ST","Haaland",7.9],["LW","Foden",6.6]],
+      bench: [["Akanji",6.8],["Grealish",6.2]] },
+    { name: "Arsenal", formation: "4-3-3", tactic: "Balanced",
+      xi: [["GK","Raya",7.2],["RB","White",6.9],["CB","Saliba",7.3],["CB","Gabriel",7.4],["LB","Timber",7.0],
+           ["CM","Rice",7.3],["CM","Ødegaard",7.4],["CM","Havertz",6.8],["RW","Saka",7.6],["ST","Jesus",6.6],["LW","Martinelli",7.0]],
+      bench: [["Ramsdale",6.5],["Trossard",6.7]] },
+    { name: "Chelsea", formation: "4-2-3-1", tactic: "Mid block, possession",
+      xi: [["GK","Sánchez",6.8],["RB","James",6.8],["CB","Colwill",6.9],["CB","Disasi",6.4],["LB","Cucurella",6.9],
+           ["DM","Caicedo",7.0],["CM","Fernández",7.1],["LW","Madueke",6.5],["AM","Palmer",7.4],["RW","Neto",6.3],["ST","Jackson",6.6]],
+      bench: [["Chalobah",6.6],["Gusto",6.3]] },
+    { name: "Manchester United", formation: "4-2-3-1", tactic: "Low block, counter-attack",
+      xi: [["GK","Onana",6.6],["RB","Dalot",6.7],["CB","Martínez",6.5],["CB","Lindelöf",6.0],["LB","Shaw",6.4],
+           ["DM","Casemiro",6.2],["CM","Mainoo",6.9],["LW","Garnacho",6.6],["AM","Fernandes",7.0],["RW","Mount",6.0],["ST","Højlund",6.1]],
+      bench: [["Rashford",6.2],["Zirkzee",6.4]] }
   ];
 
-  // Compute each team's average from its 13 players
+  // Team average = mean of the 13 players (XI + bench)
   TEAMS.forEach(t => {
-    t.value = t.players.reduce((s, p) => s + p[1], 0) / t.players.length;
+    const all = t.xi.map(p => p[2]).concat(t.bench.map(p => p[1]));
+    t.value = all.reduce((s, r) => s + r, 0) / all.length;
+    t.count = all.length;
   });
 
   let streak = 0;
@@ -107,21 +121,24 @@
     return Math.min(0.7, Math.max(0.3, p));
   }
 
-  function fillTeam(prefix, team) {
-    document.getElementById(prefix + "Name").textContent = team.name;
-    document.getElementById(prefix + "Avg").textContent = "Average: " + team.value.toFixed(2);
-    const items = team.players.map(p => `<li>${p[0]} – ${p[1].toFixed(1)}</li>`).join("");
-    document.getElementById(prefix + "List").innerHTML =
-      `<details><summary>Show 13 players</summary><ul>${items}</ul></details>`;
+  function renderCard(el, team, index) {
+    const xiRows = team.xi.map(p =>
+      `<li><span class="pos">${p[0]}</span><span class="name">${p[1]}</span><span>${p[2].toFixed(1)}</span></li>`
+    ).join("");
+    const bench = team.bench.map(p => `<li>${p[0]} – ${p[1].toFixed(1)}</li>`).join("");
+    el.innerHTML = `
+      <button class="team-btn" id="btn${index}" onclick="pick(${index})">${team.name}</button>
+      <div class="meta">Formation: <b>${team.formation}</b> &nbsp;|&nbsp; Tactic: <b>${team.tactic}</b></div>
+      <div class="avg">Average: ${team.value.toFixed(2)} (${team.count} players)</div>
+      <ul class="xi">${xiRows}</ul>
+      <details><summary>Bench</summary><ul class="bench">${bench}</ul></details>`;
   }
 
   function showRound() {
     current = randomPair();
     locked = false;
-    fillTeam("teamA", current[0]);
-    fillTeam("teamB", current[1]);
-    document.getElementById("teamAName").disabled = false;
-    document.getElementById("teamBName").disabled = false;
+    renderCard(document.getElementById("cardA"), current[0], 0);
+    renderCard(document.getElementById("cardB"), current[1], 1);
     document.getElementById("result").textContent = "Who will win?";
     document.getElementById("restartBox").classList.add("hidden");
     document.getElementById("nextBox").classList.add("hidden");
@@ -137,8 +154,8 @@
     const chosenWins = Math.random() < pChosen;
     const winner = chosenWins ? chosen : other;
 
-    document.getElementById("teamAName").disabled = true;
-    document.getElementById("teamBName").disabled = true;
+    document.getElementById("btn0").disabled = true;
+    document.getElementById("btn1").disabled = true;
 
     const result = document.getElementById("result");
     if (chosenWins) {
