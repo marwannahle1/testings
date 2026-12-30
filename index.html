@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Football Prediction Game</title>
+<style>
+  :root { --bg:#0b0f1a; --surface:#151b2b; --pitch:#123222; --border:#26304a; --text:#e6e9f2; --muted:#9aa3b8; --red:#da291c; --gold:#fbe122; --green:#2ecc71; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family: Georgia, "Times New Roman", serif; display:flex; flex-direction:column; align-items:center; padding:32px 16px; }
+  h1 { margin:0 0 6px; font-size:2rem; }
+  h1 span { color:var(--gold); }
+  .sub { color:var(--muted); margin:0 0 24px; text-align:center; }
+  .streak { font-size:1.3rem; margin-bottom:24px; }
+  .streak b { color:var(--gold); font-size:1.6rem; }
+  .matchup { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; width:100%; max-width:820px; }
+  .team-card { flex:1; min-width:320px; background:var(--surface); border:2px solid var(--border); border-left:5px solid var(--red); border-radius:10px; padding:16px; }
+  .team-btn { width:100%; background:transparent; border:none; color:var(--text); cursor:pointer; font-family:inherit; font-size:1.2rem; text-align:left; padding:0; }
+  .team-btn:hover:not(:disabled) { color:var(--gold); }
+  .team-btn:disabled { cursor:default; }
+  .meta { color:var(--muted); font-size:.9rem; margin-top:4px; }
+  .meta b { color:var(--gold); font-weight:normal; }
+  .prob { color:var(--gold); font-size:1rem; margin-top:6px; }
+  .avg { color:var(--muted); font-size:.85rem; margin-top:2px; }
+  .pitch { margin-top:12px; background:var(--pitch); border:1px solid #1f4d36; border-radius:8px; padding:12px 8px; }
+  .row { display:flex; justify-content:space-around; flex-wrap:wrap; gap:6px; padding:6px 0; }
+  .player { font-size:.9rem; text-align:center; white-space:nowrap; }
+  .player small { color:var(--muted); font-size:.75rem; display:block; }
+  .team-card details { margin-top:10px; font-size:.85rem; color:var(--muted); }
+  .team-card summary { cursor:pointer; }
+  .team-card ul.bench { list-style:none; padding:0; margin:8px 0 0; columns:2; }
+  .vs { align-self:center; color:var(--muted); font-style:italic; text-align:center; }
+  .vs .draw { display:block; font-size:.85rem; margin-top:6px; font-style:normal; }
+  .result { margin-top:28px; min-height:90px; text-align:center; font-size:1.2rem; max-width:820px; }
+  .correct { color:var(--green); }
+  .wrong { color:var(--red); }
+  .draw-txt { color:var(--gold); }
+  .actions { margin-top:16px; display:flex; gap:12px; justify-content:center; }
+  button.action { background:var(--red); color:#fff; border:none; border-radius:8px; padding:10px 22px; font-family:inherit; font-size:1rem; cursor:pointer; }
+  button.action.alt { background:transparent; border:1px solid var(--border); color:var(--text); }
+  button.action:hover { opacity:.9; }
+  .hidden { display:none; }
+  footer { margin-top:auto; padding-top:32px; color:var(--muted); font-size:.8rem; text-align:center; max-width:820px; }
+</style>
+</head>
+<body>
+  <h1>Football <span>Prediction</span></h1>
+  <p class="sub">Pick the team you think will win. Build your streak!</p>
+
+  <div class="streak">Streak: <b id="streak">0</b></div>
+
+  <div class="matchup">
+    <div class="team-card" id="cardA"></div>
+    <div class="vs">vs<span class="draw" id="drawProb"></span></div>
+    <div class="team-card" id="cardB"></div>
+  </div>
+
+  <div class="result" id="result">Choose a team to start.</div>
+
+  <div class="actions hidden" id="restartBox">
+    <button class="action" onclick="restart()">Yes, restart</button>
+    <button class="action alt" onclick="noRestart()">No thanks</button>
+  </div>
+
+  <div class="actions hidden" id="nextBox">
+    <button class="action" onclick="nextRound()">Next match</button>
+  </div>
+
+  <footer>
+    Ratings, lineups, tactics and probabilities are my own estimates for the 2024-25 season, not official figures.
+    Each team's average is the mean of its 13 players. A draw keeps your streak; a loss resets it if you choose to restart.
+  </footer>
+
+<script>
+  // Each team: formation, tactic, starting XI in line order (GK, defenders, midfield, attack), bench
+  const TEAMS = [
+    { name: "Barcelona", formation: "4-3-3", tactic: "High press, high line",
+      xi: [["GK","Szczęsny",6.8],["RB","Koundé",7.4],["CB","Cubarsí",7.1],["CB","Araújo",7.2],["LB","Balde",6.8],
+           ["CM","Pedri",7.8],["CM","De Jong",7.0],["CM","Gavi",6.8],["RW","Raphinha",8.1],["ST","Lewandowski",7.6],["LW","Yamal",8.2]],
+      bench: [["Cancelo",6.9],["Olmo",7.0]] },
+    { name: "Real Madrid", formation: "4-3-3", tactic: "Balanced",
+      xi: [["GK","Courtois",7.0],["RB","Carvajal",7.0],["CB","Rüdiger",7.0],["CB","Militão",6.9],["LB","Alaba",6.8],
+           ["CM","Valverde",7.5],["CM","Tchouaméni",7.0],["CM","Bellingham",7.3],["RW","Vinícius",7.4],["ST","Mbappé",7.8],["LW","Rodrygo",6.4]],
+      bench: [["Lunin",6.8],["Camavinga",6.8]] },
+    { name: "Manchester City", formation: "4-3-3", tactic: "High press, high line",
+      xi: [["GK","Ederson",6.8],["RB","Nunes",7.0],["CB","Stones",6.4],["CB","Dias",7.0],["LB","Gvardiol",7.2],
+           ["CM","Rodri",7.6],["CM","Kovačić",7.0],["CM","Bernardo Silva",7.1],["RW","Doku",7.4],["ST","Haaland",7.9],["LW","Foden",6.6]],
+      bench: [["Akanji",6.8],["Grealish",6.2]] },
+    { name: "Arsenal", formation: "4-3-3", tactic: "Balanced",
+      xi: [["GK","Raya",7.2],["RB","White",6.9],["CB","Saliba",7.3],["CB","Gabriel",7.4],["LB","Timber",7.0],
+           ["CM","Rice",7.3],["CM","Ødegaard",7.4],["CM","Havertz",6.8],["RW","Saka",7.6],["ST","Jesus",6.6],["LW","Martinelli",7.0]],
+      bench: [["Ramsdale",6.5],["Trossard",6.7]] },
+    { name: "Chelsea", formation: "4-2-3-1", tactic: "Mid block, possession",
+      xi: [["GK","Sánchez",6.8],["RB","James",6.8],["CB","Colwill",6.9],["CB","Disasi",6.4],["LB","Cucurella",6.9],
+           ["DM","Caicedo",7.0],["CM","Fernández",7.1],["LW","Madueke",6.5],["AM","Palmer",7.4],["RW","Neto",6.3],["ST","Jackson",6.6]],
+      bench: [["Chalobah",6.6],["Gusto",6.3]] },
+    { name: "Manchester United", formation: "4-2-3-1", tactic: "Low block, counter-attack",
+      xi: [["GK","Onana",6.6],["RB","Dalot",6.7],["CB","Martínez",6.5],["CB","Lindelöf",6.0],["LB","Shaw",6.4],
+           ["DM","Casemiro",6.2],["CM","Mainoo",6.9],["LW","Garnacho",6.6],["AM","Fernandes",7.0],["RW","Mount",6.0],["ST","Højlund",6.1]],
+      bench: [["Rashford",6.2],["Zirkzee",6.4]] }
+  ];
+
+  // Team average = mean of the 13 players (XI + bench)
+  TEAMS.forEach(t => {
+    const all = t.xi.map(p => p[2]).concat(t.bench.map(p => p[1]));
+    t.value = all.reduce((s, r) => s + r, 0) / all.length;
+    t.count = all.length;
+  });
+
+  const DRAW_CHANCE = 0.22;
+
+  let streak = 0;
+  let current = [];
+  let locked = false;
+
+  function randomPair() {
+    const i = Math.floor(Math.random() * TEAMS.length);
+    let j = Math.floor(Math.random() * (TEAMS.length - 1));
+    if (j >= i) j++;
+    return [TEAMS[i], TEAMS[j]];
+  }
+
+  // Probabilities for team a, team b and a draw. Draw is fixed; the rest is split by the average gap (capped 30%-70%).
+  function probs(a, b) {
+    const r = Math.min(0.7, Math.max(0.3, 0.5 + 0.6 * (a.value - b.value)));
+    return { a: (1 - DRAW_CHANCE) * r, b: (1 - DRAW_CHANCE) * (1 - r), d: DRAW_CHANCE };
+  }
+
+  // Rows for the pitch: attack at top, GK at bottom, built from the formation and XI order
+  function pitchRows(team) {
+    const counts = team.formation.split("-").map(Number);
+    const rows = [[team.xi[0]]];
+    let idx = 1;
+    counts.forEach(c => { rows.push(team.xi.slice(idx, idx + c)); idx += c; });
+    return rows.reverse();
+  }
+
+  function renderCard(el, team, index) {
+    const rows = pitchRows(team).map(r =>
+      `<div class="row">${r.map(p => `<div class="player">${p[1]}<small>${p[2].toFixed(1)}</small></div>`).join("")}</div>`
+    ).join("");
+    const bench = team.bench.map(p => `<li>${p[0]} – ${p[1].toFixed(1)}</li>`).join("");
+    el.innerHTML = `
+      <button class="team-btn" id="btn${index}" onclick="pick(${index})">${team.name}</button>
+      <div class="meta">Formation: <b>${team.formation}</b> &nbsp;|&nbsp; Tactic: <b>${team.tactic}</b></div>
+      <div class="prob" id="prob${index}"></div>
+      <div class="avg">Average: ${team.value.toFixed(2)} (${team.count} players)</div>
+      <div class="pitch">${rows}</div>
+      <details><summary>Bench</summary><ul class="bench">${bench}</ul></details>`;
+  }
+
+  function showRound() {
+    current = randomPair();
+    locked = false;
+    const p = probs(current[0], current[1]);
+    renderCard(document.getElementById("cardA"), current[0], 0);
+    renderCard(document.getElementById("cardB"), current[1], 1);
+    document.getElementById("prob0").textContent = `Win probability: ${Math.round(p.a * 100)}%`;
+    document.getElementById("prob1").textContent = `Win probability: ${Math.round(p.b * 100)}%`;
+    document.getElementById("drawProb").textContent = `Draw: ${Math.round(p.d * 100)}%`;
+    document.getElementById("result").textContent = "Who will win?";
+    document.getElementById("restartBox").classList.add("hidden");
+    document.getElementById("nextBox").classList.add("hidden");
+  }
+
+  function pick(index) {
+    if (locked) return;
+    locked = true;
+    const chosen = current[index];
+    const p = probs(current[0], current[1]);
+
+    // Roll the result: team A wins, draw, or team B wins
+    const roll = Math.random();
+    let outcome;
+    if (roll < p.a) outcome = 0;
+    else if (roll < p.a + p.d) outcome = "draw";
+    else outcome = 1;
+
+    document.getElementById("btn0").disabled = true;
+    document.getElementById("btn1").disabled = true;
+
+    const result = document.getElementById("result");
+    if (outcome === "draw") {
+      result.innerHTML = `<span class="draw-txt">Draw!</span> Your streak stays at <b>${streak}</b>.`;
+      document.getElementById("nextBox").classList.remove("hidden");
+    } else if (outcome === index) {
+      streak++;
+      document.getElementById("streak").textContent = streak;
+      result.innerHTML = `<span class="correct">Correct!</span> ${current[outcome].name} won.`;
+      document.getElementById("nextBox").classList.remove("hidden");
+    } else {
+      result.innerHTML = `<span class="wrong">Wrong!</span> ${current[outcome].name} won. Your streak was ${streak}.<br>Do you want to restart?`;
+      document.getElementById("restartBox").classList.remove("hidden");
+    }
+  }
+
+  function nextRound() { showRound(); }
+
+  function restart() {
+    streak = 0;
+    document.getElementById("streak").textContent = streak;
+    showRound();
+  }
+
+  function noRestart() {
+    document.getElementById("result").innerHTML = `Game over. Your final streak was <b>${streak}</b>. Refresh the page to play again.`;
+    document.getElementById("restartBox").classList.add("hidden");
+    document.getElementById("nextBox").classList.add("hidden");
+  }
+
+  showRound();
+</script>
+</body>
+</html>
