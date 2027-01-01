@@ -1,19 +1,41 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang='en'>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Football Prediction Game</title>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>Football Hub: Standings and Prediction Game</title>
 <style>
   :root { --bg:#0b0f1a; --surface:#151b2b; --pitch:#123222; --border:#26304a; --text:#e6e9f2; --muted:#9aa3b8; --red:#da291c; --gold:#fbe122; --green:#2ecc71; }
   * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family: Georgia, "Times New Roman", serif; display:flex; flex-direction:column; align-items:center; padding:32px 16px; }
-  h1 { margin:0 0 6px; font-size:2rem; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family: Georgia, 'Times New Roman', serif; display:flex; flex-direction:column; align-items:center; padding:32px 16px; }
+  h1 { margin:0 0 6px; font-size:2.2rem; text-align:center; }
   h1 span { color:var(--gold); }
+  h2 { margin:0 0 10px; }
   .sub { color:var(--muted); margin:0 0 24px; text-align:center; }
+  .hidden { display:none !important; }
+  .tables { display:grid; grid-template-columns:1fr 1fr; gap:20px; width:100%; max-width:1100px; }
+  @media (max-width: 860px) { .tables { grid-template-columns:1fr; } }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  .card h2 { font-size:1.2rem; color:var(--gold); }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th, td { padding:6px 4px; text-align:center; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th { color:var(--muted); font-weight:normal; }
+  td.tl, th.tl { text-align:left; }
+  tr.lead td { color:var(--gold); }
+  tbody tr:hover td { background:#1b2338; }
+  .game { margin-top:48px; width:100%; max-width:820px; display:flex; flex-direction:column; align-items:center; }
+  .game-title { font-size:1.8rem; text-align:center; margin:0 0 6px; }
+  .game-title span { color:var(--gold); }
+  .name-box { display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:8px; }
+  .name-row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  #nameInput { padding:10px 14px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-family:inherit; font-size:1rem; min-width:240px; }
+  .name-msg { color:var(--red); min-height:1.2em; }
+  .greet { font-size:1.1rem; margin-bottom:8px; }
+  .greet b { color:var(--gold); }
   .streak { font-size:1.3rem; margin-bottom:24px; }
   .streak b { color:var(--gold); font-size:1.6rem; }
-  .matchup { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; width:100%; max-width:820px; }
+  .matchup { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; width:100%; }
   .team-card { flex:1; min-width:320px; background:var(--surface); border:2px solid var(--border); border-left:5px solid var(--red); border-radius:10px; padding:16px; }
   .team-btn { width:100%; background:transparent; border:none; color:var(--text); cursor:pointer; font-family:inherit; font-size:1.2rem; text-align:left; padding:0; }
   .team-btn:hover:not(:disabled) { color:var(--gold); }
@@ -39,65 +61,142 @@
   button.action { background:var(--red); color:#fff; border:none; border-radius:8px; padding:10px 22px; font-family:inherit; font-size:1rem; cursor:pointer; }
   button.action.alt { background:transparent; border:1px solid var(--border); color:var(--text); }
   button.action:hover { opacity:.9; }
-  .hidden { display:none; }
-  footer { margin-top:auto; padding-top:32px; color:var(--muted); font-size:.8rem; text-align:center; max-width:820px; }
+  footer { margin-top:48px; padding-top:24px; color:var(--muted); font-size:.8rem; text-align:center; max-width:820px; }
 </style>
 </head>
 <body>
-  <h1>Football <span>Prediction</span></h1>
-  <p class="sub">Pick the team you think will win. Build your streak!</p>
+  <h1>Football <span>Hub</span></h1>
+  <p class='sub'>Latest Premier League and La Liga standings, plus a prediction game.</p>
 
-  <div class="streak">Streak: <b id="streak">0</b></div>
+  <section class='tables'>
+    <div class='card'>
+      <h2>Premier League</h2>
+      <div class='scroll'><table>
+        <thead><tr><th>#</th><th class='tl'>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr></thead>
+        <tbody id='pl'></tbody>
+      </table></div>
+    </div>
+    <div class='card'>
+      <h2>La Liga</h2>
+      <div class='scroll'><table>
+        <thead><tr><th>#</th><th class='tl'>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr></thead>
+        <tbody id='ll'></tbody>
+      </table></div>
+    </div>
+  </section>
 
-  <div class="matchup">
-    <div class="team-card" id="cardA"></div>
-    <div class="vs">vs<span class="draw" id="drawProb"></span></div>
-    <div class="team-card" id="cardB"></div>
-  </div>
+  <section class='game' id='game'>
+    <h2 class='game-title'>Play the <span>Prediction Game</span></h2>
+    <p class='sub'>Pick the team you think will win. Build your streak!</p>
 
-  <div class="result" id="result">Choose a team to start.</div>
+    <div id='nameBox' class='name-box'>
+      <label for='nameInput'>Enter your name to play</label>
+      <div class='name-row'>
+        <input id='nameInput' maxlength='20' placeholder='Your name'>
+        <button class='action' onclick='startGame()'>Start playing</button>
+      </div>
+      <div id='nameMsg' class='name-msg'></div>
+    </div>
 
-  <div class="actions hidden" id="restartBox">
-    <button class="action" onclick="restart()">Yes, restart</button>
-    <button class="action alt" onclick="noRestart()">No thanks</button>
-  </div>
+    <div id='gameArea' class='hidden' style='width:100%; display:flex; flex-direction:column; align-items:center;'>
+      <div class='greet'>Playing as <b id='playerLabel'></b></div>
+      <div class='streak'>Streak: <b id='streak'>0</b></div>
 
-  <div class="actions hidden" id="nextBox">
-    <button class="action" onclick="nextRound()">Next match</button>
-  </div>
+      <div class='matchup'>
+        <div class='team-card' id='cardA'></div>
+        <div class='vs'>vs<span class='draw' id='drawProb'></span></div>
+        <div class='team-card' id='cardB'></div>
+      </div>
+
+      <div class='result' id='result'></div>
+
+      <div class='actions hidden' id='restartBox'>
+        <button class='action' onclick='restart()'>Yes, restart</button>
+        <button class='action alt' onclick='noRestart()'>No thanks</button>
+      </div>
+
+      <div class='actions hidden' id='nextBox'>
+        <button class='action' onclick='nextRound()'>Next match</button>
+      </div>
+    </div>
+  </section>
 
   <footer>
-    Ratings, lineups, tactics and probabilities are my own estimates for the 2024-25 season, not official figures.
+    Standings are from league data at the time of publishing. Team ratings, lineups, tactics and probabilities are my own estimates for the 2024-25 season, not official figures.
     Each team's average is the mean of its 13 players. A draw keeps your streak; a loss resets it if you choose to restart.
   </footer>
 
 <script>
+  // League standings: [team, W, D, L, Pts] in table order
+  const PL = [['Arsenal',12,5,1,41],['Manchester City',10,5,3,35],['Brighton & Hove Albion',10,4,4,34],['Liverpool',9,6,3,33],['Leeds United',8,6,4,30],['Brentford',7,8,3,29],['Chelsea',9,2,7,29],['Aston Villa',7,7,4,28],['Newcastle United',7,5,6,26],['AFC Bournemouth',7,5,6,26],['Hull City',6,7,5,25],['Tottenham Hotspur',6,6,6,24],['Nottingham Forest',4,7,7,19],['Everton',4,7,7,19],['Manchester United',4,5,9,17],['Sunderland',4,5,9,17],['Coventry City',5,1,12,16],['Fulham',2,7,9,13],['Crystal Palace',3,4,11,13],['Ipswich Town',3,4,11,13]];
+  const LL = [['Barcelona',17,0,1,51],['Real Madrid',14,1,3,43],['Atletico Madrid',12,2,4,38],['Real Betis',9,4,4,31],['Sevilla',8,5,4,29],['Athletic Bilbao',7,6,4,27],['Villarreal',8,3,6,27],['Real Sociedad',8,1,9,25],['Alaves',6,6,5,24],['Espanyol',5,6,6,21],['Rayo Vallecano',6,3,8,21],['Racing Santander',6,3,8,21],['Deportivo',4,7,6,19],['Osasuna',5,4,8,19],['Valencia',4,5,8,17],['Getafe',4,4,9,16],['Celta Vigo',2,8,7,14],['Levante',2,7,8,13],['Elche',2,6,9,12],['Malaga',0,5,12,5]];
+
   // Each team: formation, tactic, starting XI in line order (GK, defenders, midfield, attack), bench
   const TEAMS = [
-    { name: "Barcelona", formation: "4-3-3", tactic: "High press, high line",
-      xi: [["GK","Szczęsny",6.8],["RB","Koundé",7.4],["CB","Cubarsí",7.1],["CB","Araújo",7.2],["LB","Balde",6.8],
-           ["CM","Pedri",7.8],["CM","De Jong",7.0],["CM","Gavi",6.8],["RW","Raphinha",8.1],["ST","Lewandowski",7.6],["LW","Yamal",8.2]],
-      bench: [["Cancelo",6.9],["Olmo",7.0]] },
-    { name: "Real Madrid", formation: "4-3-3", tactic: "Balanced",
-      xi: [["GK","Courtois",7.0],["RB","Carvajal",7.0],["CB","Rüdiger",7.0],["CB","Militão",6.9],["LB","Alaba",6.8],
-           ["CM","Valverde",7.5],["CM","Tchouaméni",7.0],["CM","Bellingham",7.3],["RW","Vinícius",7.4],["ST","Mbappé",7.8],["LW","Rodrygo",6.4]],
-      bench: [["Lunin",6.8],["Camavinga",6.8]] },
-    { name: "Manchester City", formation: "4-3-3", tactic: "High press, high line",
-      xi: [["GK","Ederson",6.8],["RB","Nunes",7.0],["CB","Stones",6.4],["CB","Dias",7.0],["LB","Gvardiol",7.2],
-           ["CM","Rodri",7.6],["CM","Kovačić",7.0],["CM","Bernardo Silva",7.1],["RW","Doku",7.4],["ST","Haaland",7.9],["LW","Foden",6.6]],
-      bench: [["Akanji",6.8],["Grealish",6.2]] },
-    { name: "Arsenal", formation: "4-3-3", tactic: "Balanced",
-      xi: [["GK","Raya",7.2],["RB","White",6.9],["CB","Saliba",7.3],["CB","Gabriel",7.4],["LB","Timber",7.0],
-           ["CM","Rice",7.3],["CM","Ødegaard",7.4],["CM","Havertz",6.8],["RW","Saka",7.6],["ST","Jesus",6.6],["LW","Martinelli",7.0]],
-      bench: [["Ramsdale",6.5],["Trossard",6.7]] },
-    { name: "Chelsea", formation: "4-2-3-1", tactic: "Mid block, possession",
-      xi: [["GK","Sánchez",6.8],["RB","James",6.8],["CB","Colwill",6.9],["CB","Disasi",6.4],["LB","Cucurella",6.9],
-           ["DM","Caicedo",7.0],["CM","Fernández",7.1],["LW","Madueke",6.5],["AM","Palmer",7.4],["RW","Neto",6.3],["ST","Jackson",6.6]],
-      bench: [["Chalobah",6.6],["Gusto",6.3]] },
-    { name: "Manchester United", formation: "4-2-3-1", tactic: "Low block, counter-attack",
-      xi: [["GK","Onana",6.6],["RB","Dalot",6.7],["CB","Martínez",6.5],["CB","Lindelöf",6.0],["LB","Shaw",6.4],
-           ["DM","Casemiro",6.2],["CM","Mainoo",6.9],["LW","Garnacho",6.6],["AM","Fernandes",7.0],["RW","Mount",6.0],["ST","Højlund",6.1]],
-      bench: [["Rashford",6.2],["Zirkzee",6.4]] }
+    { name: 'Barcelona', formation: '4-3-3', tactic: 'High press, high line',
+      xi: [['GK','Szczęsny',6.8],['RB','Koundé',7.4],['CB','Cubarsí',7.1],['CB','Araújo',7.2],['LB','Balde',6.8],
+           ['CM','Pedri',7.8],['CM','De Jong',7.0],['CM','Gavi',6.8],['RW','Raphinha',8.1],['ST','Lewandowski',7.6],['LW','Yamal',8.2]],
+      bench: [['Cancelo',6.9],['Olmo',7.0]] },
+    { name: 'Real Madrid', formation: '4-3-3', tactic: 'Balanced',
+      xi: [['GK','Courtois',7.0],['RB','Carvajal',7.0],['CB','Rüdiger',7.0],['CB','Militão',6.9],['LB','Alaba',6.8],
+           ['CM','Valverde',7.5],['CM','Tchouaméni',7.0],['CM','Bellingham',7.3],['RW','Vinícius',7.4],['ST','Mbappé',7.8],['LW','Rodrygo',6.4]],
+      bench: [['Lunin',6.8],['Camavinga',6.8]] },
+    { name: 'Manchester City', formation: '4-3-3', tactic: 'High press, high line',
+      xi: [['GK','Ederson',6.8],['RB','Nunes',7.0],['CB','Stones',6.4],['CB','Dias',7.0],['LB','Gvardiol',7.2],
+           ['CM','Rodri',7.6],['CM','Kovačić',7.0],['CM','Bernardo Silva',7.1],['RW','Doku',7.4],['ST','Haaland',7.9],['LW','Foden',6.6]],
+      bench: [['Akanji',6.8],['Grealish',6.2]] },
+    { name: 'Arsenal', formation: '4-3-3', tactic: 'Balanced',
+      xi: [['GK','Raya',7.2],['RB','White',6.9],['CB','Saliba',7.3],['CB','Gabriel',7.4],['LB','Timber',7.0],
+           ['CM','Rice',7.3],['CM','Ødegaard',7.4],['CM','Havertz',6.8],['RW','Saka',7.6],['ST','Jesus',6.6],['LW','Martinelli',7.0]],
+      bench: [['Ramsdale',6.5],['Trossard',6.7]] },
+    { name: 'Chelsea', formation: '4-2-3-1', tactic: 'Mid block, possession',
+      xi: [['GK','Sánchez',6.8],['RB','James',6.8],['CB','Colwill',6.9],['CB','Disasi',6.4],['LB','Cucurella',6.9],
+           ['DM','Caicedo',7.0],['CM','Fernández',7.1],['LW','Madueke',6.5],['AM','Palmer',7.4],['RW','Neto',6.3],['ST','Jackson',6.6]],
+      bench: [['Chalobah',6.6],['Gusto',6.3]] },
+    { name: 'Manchester United', formation: '4-2-3-1', tactic: 'Low block, counter-attack',
+      xi: [['GK','Onana',6.6],['RB','Dalot',6.7],['CB','Martínez',6.5],['CB','Lindelöf',6.0],['LB','Shaw',6.4],
+           ['DM','Casemiro',6.2],['CM','Mainoo',6.9],['LW','Garnacho',6.6],['AM','Fernandes',7.0],['RW','Mount',6.0],['ST','Højlund',6.1]],
+      bench: [['Rashford',6.2],['Zirkzee',6.4]] },
+    { name: 'Liverpool', formation: '4-3-3', tactic: 'High press, high line',
+      xi: [['GK','Alisson',6.9],['RB','Bradley',6.9],['CB','Van Dijk',7.3],['CB','Konaté',7.0],['LB','Robertson',7.2],
+           ['CM','Mac Allister',7.4],['CM','Szoboszlai',7.5],['CM','Gravenberch',7.0],['RW','Salah',7.9],['ST','Isak',7.3],['LW','Díaz',7.4]],
+      bench: [['Gakpo',6.9],['Elliott',6.6]] },
+    { name: 'Tottenham Hotspur', formation: '4-2-3-1', tactic: 'Mid block, possession',
+      xi: [['GK','Vicario',6.8],['RB','Porro',7.0],['CB','Romero',6.9],['CB','Van de Ven',7.1],['LB','Udogie',6.8],
+           ['DM','Bentancur',6.9],['CM','Sarr',6.7],['LW','Kudus',7.0],['AM','Maddison',7.3],['RW','Son',7.0],['ST','Solanke',6.9]],
+      bench: [['Kulusevski',6.8],['Gray',6.5]] },
+    { name: 'Newcastle United', formation: '4-2-3-1', tactic: 'Low block, counter-attack',
+      xi: [['GK','Pope',6.9],['RB','Trippier',7.0],['CB','Schär',6.9],['CB','Botman',7.0],['LB','Hall',6.7],
+           ['DM','Joelinton',6.9],['CM','Tonali',7.2],['LW','Gordon',7.2],['AM','Barnes',6.9],['RW','Murphy',6.7],['ST','Wissa',6.5]],
+      bench: [['Burn',6.7],['Almirón',6.6]] },
+    { name: 'Aston Villa', formation: '4-2-3-1', tactic: 'Mid block, possession',
+      xi: [['GK','Martínez',7.1],['RB','Cash',6.9],['CB','Konsa',7.0],['CB','Torres',6.8],['LB','Digne',6.9],
+           ['DM','McGinn',6.9],['CM','Kamara',7.0],['LW','Rogers',7.0],['AM','Buendía',7.0],['RW','Diaby',6.9],['ST','Watkins',7.0]],
+      bench: [['Bailey',6.8],['Duran',6.9]] },
+    { name: 'Brighton & Hove Albion', formation: '4-2-3-1', tactic: 'High press, high line',
+      xi: [['GK','Verbruggen',6.8],['RB','Veltman',6.7],['CB','Dunk',6.8],['CB','Van Hecke',6.9],['LB','Estupiñán',7.0],
+           ['DM','Baleba',7.0],['CM','Hinshelwood',6.7],['LW','Mitoma',7.3],['AM','Gilmour',6.9],['RW','Minteh',6.9],['ST','Ferguson',6.9]],
+      bench: [['Gross',6.9],['Welbeck',6.6]] },
+    { name: 'Atletico Madrid', formation: '4-4-2', tactic: 'Low block, counter-attack',
+      xi: [['GK','Oblak',7.0],['RB','Molina',6.9],['CB','Savić',7.0],['CB','Hermoso',6.9],['LB','Llorente',7.0],
+           ['RM','Baena',6.8],['CM','Koke',7.1],['CM','De Paul',6.9],['LM','Lino',6.7],['ST','Griezmann',7.3],['ST','Álvarez',7.2]],
+      bench: [['Sørloth',6.9],['Barrios',6.8]] },
+    { name: 'Sevilla', formation: '4-2-3-1', tactic: 'Mid block, possession',
+      xi: [['GK','Nyland',6.7],['RB','Navas',6.9],['CB','Badé',6.8],['CB','Azpilicueta',6.6],['LB','Acuña',7.0],
+           ['DM','Sow',6.6],['CM','Gudelj',6.7],['LW','Ocampos',6.9],['AM','Ejuke',6.7],['RW','Romero',7.0],['ST','En-Nesyri',6.8]],
+      bench: [['Lukebakio',6.9],['Marcão',6.6]] },
+    { name: 'Real Betis', formation: '4-2-3-1', tactic: 'Mid block, possession',
+      xi: [['GK','Rui Silva',6.9],['RB','Sabaly',6.7],['CB','Natan',6.9],['CB','Bartra',6.7],['LB','Bellerín',6.7],
+           ['DM','Carvalho',6.7],['CM','Fornals',6.9],['LW','Cucho',6.9],['AM','Isco',6.9],['RW','Ezzalzouli',6.9],['ST','Antony',6.6]],
+      bench: [['Cardoso',6.7],['Roque',6.6]] },
+    { name: 'Athletic Bilbao', formation: '4-2-3-1', tactic: 'High press, high line',
+      xi: [['GK','Simón',7.0],['RB','Yuri',6.9],['CB','Vivian',7.0],['CB','Unai Núñez',6.9],['LB','Prados',6.7],
+           ['DM','Vesga',6.8],['CM','Jauregizar',7.0],['LW','Nico Williams',8.0],['AM','Sancet',7.0],['RW','Berenguer',6.8],['ST','Guruzeta',7.0]],
+      bench: [['Galarreta',6.9],['Gorosabel',6.6]] },
+    { name: 'Villarreal', formation: '4-4-2', tactic: 'Mid block, possession',
+      xi: [['GK','Jorgensen',6.7],['RB','Foyth',6.7],['CB','Albiol',6.8],['CB','Pau Torres',7.0],['LB','Pedraza',6.9],
+           ['RM','Moleiro',6.8],['CM','Parejo',6.9],['CM','Capoue',6.7],['LM','Pépé',6.7],['ST','Gerard Moreno',7.0],['ST','Danjuma',6.9]],
+      bench: [['Alcácer',6.5],['Terrats',6.4]] }
   ];
 
   // Team average = mean of the 13 players (XI + bench)
@@ -109,9 +208,20 @@
 
   const DRAW_CHANCE = 0.22;
 
+  let playerName = '';
   let streak = 0;
   let current = [];
   let locked = false;
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function renderTable(id, rows) {
+    document.getElementById(id).innerHTML = rows.map((r, i) =>
+      `<tr class='${i === 0 ? 'lead' : ''}'><td>${i + 1}</td><td class='tl'>${esc(r[0])}</td><td>${r[1] + r[2] + r[3]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td><b>${r[4]}</b></td></tr>`
+    ).join('');
+  }
 
   function randomPair() {
     const i = Math.floor(Math.random() * TEAMS.length);
@@ -128,7 +238,7 @@
 
   // Rows for the pitch: attack at top, GK at bottom, built from the formation and XI order
   function pitchRows(team) {
-    const counts = team.formation.split("-").map(Number);
+    const counts = team.formation.split('-').map(Number);
     const rows = [[team.xi[0]]];
     let idx = 1;
     counts.forEach(c => { rows.push(team.xi.slice(idx, idx + c)); idx += c; });
@@ -137,60 +247,60 @@
 
   function renderCard(el, team, index) {
     const rows = pitchRows(team).map(r =>
-      `<div class="row">${r.map(p => `<div class="player">${p[1]}<small>${p[2].toFixed(1)}</small></div>`).join("")}</div>`
-    ).join("");
-    const bench = team.bench.map(p => `<li>${p[0]} – ${p[1].toFixed(1)}</li>`).join("");
+      `<div class='row'>${r.map(p => `<div class='player'>${p[1]}<small>${p[2].toFixed(1)}</small></div>`).join('')}</div>`
+    ).join('');
+    const bench = team.bench.map(p => `<li>${p[0]} – ${p[1].toFixed(1)}</li>`).join('');
     el.innerHTML = `
-      <button class="team-btn" id="btn${index}" onclick="pick(${index})">${team.name}</button>
-      <div class="meta">Formation: <b>${team.formation}</b> &nbsp;|&nbsp; Tactic: <b>${team.tactic}</b></div>
-      <div class="prob" id="prob${index}"></div>
-      <div class="avg">Average: ${team.value.toFixed(2)} (${team.count} players)</div>
-      <div class="pitch">${rows}</div>
-      <details><summary>Bench</summary><ul class="bench">${bench}</ul></details>`;
+      <button class='team-btn' id='btn${index}' onclick='pick(${index})'>${team.name}</button>
+      <div class='meta'>Formation: <b>${team.formation}</b> &nbsp;|&nbsp; Tactic: <b>${team.tactic}</b></div>
+      <div class='prob' id='prob${index}'></div>
+      <div class='avg'>Average: ${team.value.toFixed(2)} (${team.count} players)</div>
+      <div class='pitch'>${rows}</div>
+      <details><summary>Bench</summary><ul class='bench'>${bench}</ul></details>`;
   }
 
   function showRound() {
     current = randomPair();
     locked = false;
     const p = probs(current[0], current[1]);
-    renderCard(document.getElementById("cardA"), current[0], 0);
-    renderCard(document.getElementById("cardB"), current[1], 1);
-    document.getElementById("prob0").textContent = `Win probability: ${Math.round(p.a * 100)}%`;
-    document.getElementById("prob1").textContent = `Win probability: ${Math.round(p.b * 100)}%`;
-    document.getElementById("drawProb").textContent = `Draw: ${Math.round(p.d * 100)}%`;
-    document.getElementById("result").textContent = "Who will win?";
-    document.getElementById("restartBox").classList.add("hidden");
-    document.getElementById("nextBox").classList.add("hidden");
+    renderCard(document.getElementById('cardA'), current[0], 0);
+    renderCard(document.getElementById('cardB'), current[1], 1);
+    document.getElementById('prob0').textContent = `Win probability: ${Math.round(p.a * 100)}%`;
+    document.getElementById('prob1').textContent = `Win probability: ${Math.round(p.b * 100)}%`;
+    document.getElementById('drawProb').textContent = `Draw: ${Math.round(p.d * 100)}%`;
+    document.getElementById('result').textContent = 'Who will win?';
+    document.getElementById('restartBox').classList.add('hidden');
+    document.getElementById('nextBox').classList.add('hidden');
   }
 
   function pick(index) {
     if (locked) return;
     locked = true;
-    const chosen = current[index];
     const p = probs(current[0], current[1]);
 
     // Roll the result: team A wins, draw, or team B wins
     const roll = Math.random();
     let outcome;
     if (roll < p.a) outcome = 0;
-    else if (roll < p.a + p.d) outcome = "draw";
+    else if (roll < p.a + p.d) outcome = 'draw';
     else outcome = 1;
 
-    document.getElementById("btn0").disabled = true;
-    document.getElementById("btn1").disabled = true;
+    document.getElementById('btn0').disabled = true;
+    document.getElementById('btn1').disabled = true;
 
-    const result = document.getElementById("result");
-    if (outcome === "draw") {
-      result.innerHTML = `<span class="draw-txt">Draw!</span> Your streak stays at <b>${streak}</b>.`;
-      document.getElementById("nextBox").classList.remove("hidden");
+    const result = document.getElementById('result');
+    const who = esc(playerName);
+    if (outcome === 'draw') {
+      result.innerHTML = `<span class='draw-txt'>Draw!</span> ${who}, your streak stays at <b>${streak}</b>.`;
+      document.getElementById('nextBox').classList.remove('hidden');
     } else if (outcome === index) {
       streak++;
-      document.getElementById("streak").textContent = streak;
-      result.innerHTML = `<span class="correct">Correct!</span> ${current[outcome].name} won.`;
-      document.getElementById("nextBox").classList.remove("hidden");
+      document.getElementById('streak').textContent = streak;
+      result.innerHTML = `<span class='correct'>Correct, ${who}!</span> ${esc(current[outcome].name)} won.`;
+      document.getElementById('nextBox').classList.remove('hidden');
     } else {
-      result.innerHTML = `<span class="wrong">Wrong!</span> ${current[outcome].name} won. Your streak was ${streak}.<br>Do you want to restart?`;
-      document.getElementById("restartBox").classList.remove("hidden");
+      result.innerHTML = `<span class='wrong'>Wrong, ${who}!</span> ${esc(current[outcome].name)} won. Your streak was ${streak}.<br>Do you want to restart?`;
+      document.getElementById('restartBox').classList.remove('hidden');
     }
   }
 
@@ -198,17 +308,38 @@
 
   function restart() {
     streak = 0;
-    document.getElementById("streak").textContent = streak;
+    document.getElementById('streak').textContent = streak;
     showRound();
   }
 
   function noRestart() {
-    document.getElementById("result").innerHTML = `Game over. Your final streak was <b>${streak}</b>. Refresh the page to play again.`;
-    document.getElementById("restartBox").classList.add("hidden");
-    document.getElementById("nextBox").classList.add("hidden");
+    document.getElementById('result').innerHTML = `Game over, ${esc(playerName)}. Your final streak was <b>${streak}</b>. Refresh the page to play again.`;
+    document.getElementById('restartBox').classList.add('hidden');
+    document.getElementById('nextBox').classList.add('hidden');
   }
 
-  showRound();
+  // Player must enter a name before the game starts
+  function startGame() {
+    const name = document.getElementById('nameInput').value.trim();
+    if (!name) {
+      document.getElementById('nameMsg').textContent = 'Please enter your name to play.';
+      return;
+    }
+    playerName = name.slice(0, 20);
+    document.getElementById('playerLabel').textContent = playerName;
+    document.getElementById('nameBox').classList.add('hidden');
+    document.getElementById('gameArea').classList.remove('hidden');
+    streak = 0;
+    document.getElementById('streak').textContent = streak;
+    showRound();
+  }
+
+  document.getElementById('nameInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') startGame();
+  });
+
+  renderTable('pl', PL);
+  renderTable('ll', LL);
 </script>
 </body>
 </html>
