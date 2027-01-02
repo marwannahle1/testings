@@ -2,6 +2,30 @@
 const TEAMS = TEAM_ROWS.map(r => ({ s: r[0], name: r[1], l: r[2], abbr: r[3], c1: r[4], c2: r[5], manager: r[6], captain: r[7], stadium: r[8], capacity: r[9], w: r[10], d: r[11], lo: r[12], p: r[13] }));
 const LEAGUE_NAMES = { PL: 'Premier League', LL: 'La Liga' };
 
+// Season 2026/27 cards and last 5 results, as provided. Form is shown exactly as given.
+const STATS = {
+  'bournemouth': { yc: 39, rc: 1, form: 'LLLDL' }, 'arsenal': { yc: 30, rc: 0, form: 'DLWWD' },
+  'aston-villa': { yc: 41, rc: 3, form: 'DDWWW' }, 'brentford': { yc: 27, rc: 4, form: 'DDWLD' },
+  'brighton': { yc: 43, rc: 2, form: 'WDWWD' }, 'chelsea': { yc: 40, rc: 1, form: 'WWDLW' },
+  'coventry': { yc: 21, rc: 2, form: 'WLLDL' }, 'crystal-palace': { yc: 37, rc: 2, form: 'DWWDD' },
+  'everton': { yc: 34, rc: 1, form: 'LWLLD' }, 'fulham': { yc: 36, rc: 2, form: 'DDLLL' },
+  'hull': { yc: 55, rc: 0, form: 'WWLDL' }, 'ipswich': { yc: 36, rc: 1, form: 'LLLLD' },
+  'leeds': { yc: 31, rc: 0, form: 'WDWLW' }, 'liverpool': { yc: 40, rc: 2, form: 'LDWWD' },
+  'manchester-city': { yc: 25, rc: 1, form: 'DWWWD' }, 'manchester-united': { yc: 40, rc: 2, form: 'WDLLW' },
+  'newcastle': { yc: 45, rc: 3, form: 'WLWWL' }, 'nottingham-forest': { yc: 40, rc: 0, form: 'DDDWL' },
+  'sunderland': { yc: 34, rc: 4, form: 'LDLDW' }, 'tottenham': { yc: 37, rc: 1, form: 'DLLWD' },
+  'athletic': { yc: 36, rc: 3, form: 'WDWDW' }, 'atletico': { yc: 40, rc: 1, form: 'WLLDW' },
+  'barcelona': { yc: 26, rc: 2, form: 'WWWWW' }, 'celta': { yc: 32, rc: 2, form: 'LLLDL' },
+  'alaves': { yc: 40, rc: 2, form: 'WWDDW' }, 'deportivo': { yc: 35, rc: 3, form: 'LLWDL' },
+  'elche': { yc: 40, rc: 1, form: 'DLLDL' }, 'espanyol': { yc: 49, rc: 2, form: 'WDDDW' },
+  'getafe': { yc: 50, rc: 8, form: 'LDLLW' }, 'levante': { yc: 32, rc: 1, form: 'DLLDL' },
+  'malaga': { yc: 40, rc: 1, form: 'LLLLL' }, 'osasuna': { yc: 44, rc: 2, form: 'WDWLL' },
+  'racing': { yc: 40, rc: 1, form: 'WWLDL' }, 'rayo': { yc: 38, rc: 3, form: 'WWLLW' },
+  'betis': { yc: 31, rc: 1, form: 'DLWDL' }, 'real-madrid': { yc: 33, rc: 4, form: 'LWDWW' },
+  'real-sociedad': { yc: 37, rc: 3, form: 'LLLWL' }, 'sevilla': { yc: 45, rc: 4, form: 'DWWDW' },
+  'valencia': { yc: 40, rc: 3, form: 'WDWDL' }, 'villarreal': { yc: 41, rc: 2, form: 'LWWWW' }
+};
+
 // Background pattern per club, based on how the kit is usually described
 const PATTERN = {
   'arsenal': 'solid', 'manchester-city': 'solid', 'brighton': 'stripes', 'liverpool': 'solid', 'leeds': 'diagonal',
@@ -41,6 +65,11 @@ function badge(t, size) {
   return `<svg width='${size}' height='${size}' viewBox='0 0 32 32' aria-hidden='true'><circle cx='16' cy='16' r='15' fill='${t.c1}' stroke='${t.c2}' stroke-width='2.5'/><text x='16' y='19.5' text-anchor='middle' font-size='8.5' font-weight='bold' font-family='Arial, sans-serif' fill='${t.c2}' stroke='#0b0f1a' stroke-width='2' paint-order='stroke'>${t.abbr}</text></svg>`;
 }
 
+function formHtml(form) {
+  const color = { W: '#7fb88a', D: '#e3c565', L: '#d96c5f' };
+  return form.split('').map(c => `<span style='display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:4px;margin-right:4px;font-weight:bold;color:#0e1713;background:${color[c] || '#999'}'>${c}</span>`).join('');
+}
+
 function renderDirectory() {
   return ['PL', 'LL'].map(lg => `
     <h1>${LEAGUE_NAMES[lg]}</h1>
@@ -49,6 +78,9 @@ function renderDirectory() {
 }
 
 function renderProfile(t) {
+  const st = STATS[t.s];
+  const cards = st ? `Yellow: <b>${st.yc}</b> &middot; Red: <b>${st.rc}</b>` : `<span class='label'>Not loaded yet.</span>`;
+  const form = st ? formHtml(st.form) + `<p class='label'>Most recent match order as provided.</p>` : `<span class='label'>Not loaded yet.</span>`;
   return `
     <div class='hero'>${badge(t, 96)}<div><h1>${esc(t.name)}</h1><div class='league'>${LEAGUE_NAMES[t.l]} &middot; Season 2026/27</div></div></div>
     <div class='grid'>
@@ -66,13 +98,13 @@ function renderProfile(t) {
         <p class='label'>Capacity: ${esc(t.capacity)}</p>
       </div>
       <div class='card'><h2>Last 5 results</h2>
-        <p class='label'>Not loaded yet.</p>
+        <p>${form}</p>
       </div>
       <div class='card'><h2>Goals</h2>
         <p class='label'>Scored and conceded this season: not loaded yet.</p>
       </div>
       <div class='card'><h2>Cards</h2>
-        <p class='label'>Yellow and red cards this season: not loaded yet.</p>
+        <p>${cards}</p>
       </div>
     </div>
     <p><a href='profile.html'>All team profiles</a></p>`;
