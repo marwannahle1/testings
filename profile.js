@@ -127,7 +127,7 @@ if (team) {
   document.title = team.name + ' | Football Hub';
   content.innerHTML = renderProfile(team);
 } else {
-  // All teams page: pitch-green background with faint pitch stripes
-  document.body.style.backgroundImage = 'repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 60px, transparent 60px 120px), linear-gradient(135deg, #17301f 0%, #1c2a31 55%, #0e1713 100%)';
+  // All teams page: natural grass with mowing stripes, center circle and halfway line
+  document.body.style.backgroundImage = 'radial-gradient(circle at 50% 50%, transparent 0 118px, rgba(255,255,255,.14) 118px 120px, transparent 120px), linear-gradient(90deg, transparent calc(50% - 1px), rgba(255,255,255,.14) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), repeating-linear-gradient(90deg, #2e5e34 0 90px, #275330 90px 180px)';
   content.innerHTML = renderDirectory();
 }
