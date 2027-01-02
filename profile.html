@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0'>
+<title>Team Profiles | Football Hub</title>
+<style>
+  :root { --c1:#1c2a31; --c2:#0e1713; --text:#f2efe6; --muted:#d3cdbb; --gold:#e3c565; --card:rgba(10,16,14,.55); --border:rgba(255,255,255,.18); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { min-height:100vh; color:var(--text); font-family: Georgia, 'Times New Roman', serif; background: linear-gradient(135deg, var(--c1) 0%, var(--c2) 100%); background-attachment:fixed; padding:24px 16px 48px; }
+  body::before { content:''; position:fixed; inset:0; background: radial-gradient(circle at 20% 10%, rgba(255,255,255,.08), transparent 50%), rgba(0,0,0,.35); z-index:-1; }
+  a { color:var(--gold); }
+  .wrap { max-width:1000px; margin:0 auto; }
+  .back { display:inline-block; margin-bottom:16px; text-decoration:none; }
+  .hero { display:flex; gap:20px; align-items:center; flex-wrap:wrap; margin-bottom:24px; }
+  .hero h1 { margin:0; font-size:2.2rem; }
+  .league { color:var(--muted); }
+  h1 { font-size:1.8rem; margin:24px 0 12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; backdrop-filter:blur(6px); }
+  .card h2 { margin:0 0 10px; font-size:1.05rem; color:var(--gold); }
+  .card p { margin:4px 0; }
+  .label { color:var(--muted); font-size:.85rem; }
+  .stat { font-size:1.8rem; color:var(--gold); }
+  .dir { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px,1fr)); gap:8px; }
+  .dir a { display:flex; align-items:center; gap:8px; padding:8px 10px; background:var(--card); border-radius:8px; text-decoration:none; color:var(--text); border:1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class='wrap'>
+  <a class='back' href='index.html'>&larr; Back to standings</a>
+  <div id='content'></div>
+</div>
+<script src='teams-data.js'></script>
+<script src='profile.js'></script>
+</body>
+</html>
