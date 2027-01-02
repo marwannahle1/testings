@@ -100,9 +100,6 @@ function renderProfile(t) {
       <div class='card'><h2>Last 5 results</h2>
         <p>${form}</p>
       </div>
-      <div class='card'><h2>Goals</h2>
-        <p class='label'>Scored and conceded this season: not loaded yet.</p>
-      </div>
       <div class='card'><h2>Cards</h2>
         <p>${cards}</p>
       </div>
