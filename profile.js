@@ -2,6 +2,33 @@
 const TEAMS = TEAM_ROWS.map(r => ({ s: r[0], name: r[1], l: r[2], abbr: r[3], c1: r[4], c2: r[5], manager: r[6], captain: r[7], stadium: r[8], capacity: r[9], w: r[10], d: r[11], lo: r[12], p: r[13] }));
 const LEAGUE_NAMES = { PL: 'Premier League', LL: 'La Liga' };
 
+// Background pattern per club, based on how the kit is usually described
+const PATTERN = {
+  'arsenal': 'solid', 'manchester-city': 'solid', 'brighton': 'stripes', 'liverpool': 'solid', 'leeds': 'diagonal',
+  'brentford': 'stripes', 'chelsea': 'solid', 'aston-villa': 'stripes', 'newcastle': 'stripes', 'bournemouth': 'stripes',
+  'hull': 'stripes', 'tottenham': 'solid', 'nottingham-forest': 'solid', 'everton': 'solid', 'manchester-united': 'solid',
+  'sunderland': 'stripes', 'coventry': 'diagonal', 'fulham': 'split', 'crystal-palace': 'diagonal', 'ipswich': 'solid',
+  'alaves': 'stripes', 'athletic': 'stripes', 'atletico': 'stripes', 'barcelona': 'stripes', 'celta': 'solid',
+  'deportivo': 'solid', 'elche': 'solid', 'espanyol': 'solid', 'getafe': 'solid', 'levante': 'stripes',
+  'malaga': 'solid', 'osasuna': 'stripes', 'racing': 'solid', 'rayo': 'stripes', 'betis': 'stripes',
+  'real-madrid': 'solid', 'real-sociedad': 'stripes', 'sevilla': 'stripes', 'valencia': 'diagonal', 'villarreal': 'diagonal'
+};
+
+function lum(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+}
+
+function backgroundFor(t) {
+  const c1 = t.c1, c2 = t.c2;
+  switch (PATTERN[t.s]) {
+    case 'stripes': return `repeating-linear-gradient(90deg, ${c1} 0 48px, ${c2} 48px 96px)`;
+    case 'diagonal': return `repeating-linear-gradient(135deg, ${c1} 0 36px, ${c2} 36px 72px)`;
+    case 'split': return `linear-gradient(90deg, ${c1} 50%, ${c2} 50%)`;
+    default: return `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`;
+  }
+}
+
 // League position comes from the table order in teams-data.js
 const POS = {};
 ['PL', 'LL'].forEach(lg => TEAMS.filter(t => t.l === lg).forEach((t, i) => { POS[t.s] = i + 1; }));
@@ -59,6 +86,12 @@ if (team) {
   const root = document.documentElement.style;
   root.setProperty('--c1', team.c1);
   root.setProperty('--c2', team.c2);
+  document.body.style.backgroundImage = backgroundFor(team);
+  // Darker overlay for very light club colors so the text stays readable
+  const bright = (lum(team.c1) + lum(team.c2)) / 2 > 0.55;
+  const shade = document.createElement('style');
+  shade.textContent = `body::before { background: radial-gradient(circle at 20% 10%, rgba(255,255,255,.08), transparent 50%), rgba(0,0,0,${bright ? 0.6 : 0.35}) !important; }`;
+  document.head.appendChild(shade);
   document.title = team.name + ' | Football Hub';
   content.innerHTML = renderProfile(team);
 } else {
