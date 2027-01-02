@@ -80,7 +80,7 @@ function renderDirectory() {
 function renderProfile(t) {
   const st = STATS[t.s];
   const cards = st ? `Yellow: <b>${st.yc}</b> &middot; Red: <b>${st.rc}</b>` : `<span class='label'>Not loaded yet.</span>`;
-  const form = st ? formHtml(st.form) + `<p class='label'>Most recent match order as provided.</p>` : `<span class='label'>Not loaded yet.</span>`;
+  const form = st ? formHtml(st.form) : `<span class='label'>Not loaded yet.</span>`;
   return `
     <div class='hero'>${badge(t, 96)}<div><h1>${esc(t.name)}</h1><div class='league'>${LEAGUE_NAMES[t.l]} &middot; Season 2026/27</div></div></div>
     <div class='grid'>
